@@ -201,15 +201,15 @@ func generateRandomCandidate(size int) []byte {
 }
 
 func main() {
-	const passwordSize = 300
+	const combinationSize = 300
 	const populationSize = 50
 	const iterations = 1000
 
-	expected := generateRandomCandidate(passwordSize)
+	expected := generateRandomCandidate(combinationSize)
 	candidates := make([][]byte, populationSize)
 
 	for i := range populationSize {
-		candidates[i] = generateRandomCandidate(passwordSize)
+		candidates[i] = generateRandomCandidate(combinationSize)
 	}
 
 	workers := make([]<-chan WorkerResponse, populationSize)
@@ -217,7 +217,7 @@ func main() {
 
 	start := time.Now()
 
-	fmt.Println("Searching for a perfect solution for the password:", string(expected))
+	fmt.Printf("Searching for a perfect solution for the %d-character combination\n", combinationSize)
 
 	for iteration := range iterations {
 		for i, candidate := range candidates {
@@ -236,11 +236,11 @@ func main() {
 		})
 
 		if results[0].Distance == 0 {
-			fmt.Println("Found the solution", string(results[0].Candidate), "in", time.Since(start), "at", iteration+1, "iteration")
+			fmt.Printf("Found a perfect solution for the %d-character combination with %d iterations that took %v\n", combinationSize, iteration+1, time.Since(start))
 			return
 		}
 
-		candidates = crossover(results, passwordSize)
+		candidates = crossover(results, combinationSize)
 	}
 
 	fmt.Println("The algorithm did not find a perfect solution.")
