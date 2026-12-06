@@ -65,6 +65,16 @@ func mutate(char byte, operation Operation) byte {
 	return char
 }
 
+func calculateCombinationDistance(candidate, expected []byte) int {
+	totalDistance := 0
+
+	for i, character := range candidate {
+		totalDistance += distance(character, expected[i])
+	}
+
+	return totalDistance
+}
+
 // a memetic worker that mutates, evaluates and updates a candidate and returns the best mutation
 func worker(candidate, expected []byte) <-chan WorkerResponse {
 	response := make(chan WorkerResponse)
@@ -73,42 +83,24 @@ func worker(candidate, expected []byte) <-chan WorkerResponse {
 		defer close(response)
 
 		cycles := 100
-		totalDistance := 0
-
-		pending := make([]int, 0, len(candidate))
-
-		for i, digit := range candidate {
-			d := distance(digit, expected[i])
-
-			if d > 0 {
-				pending = append(pending, i)
-			}
-
-			totalDistance += d
-		}
-
+		totalDistance := calculateCombinationDistance(candidate, expected)
 		bestCandidate := slices.Clone(candidate)
 
-		for cycle := 0; cycle < cycles && totalDistance != 0 && len(pending) > 0; cycle++ {
-			pos := rand.IntN(len(pending))
-			randomIdx := pending[pos]
+		for cycle := 0; cycle < cycles && totalDistance != 0; cycle++ {
+			randomIdx := rand.IntN(len(candidate))
 			randomDigit := candidate[randomIdx]
-			expectedDigit := expected[randomIdx]
 			randomMutation := Operation(rand.IntN(int(totalOps)))
 
-			initialDistance := distance(randomDigit, expectedDigit)
 			mutation := mutate(randomDigit, randomMutation)
-			mutationDistance := distance(mutation, expectedDigit)
+			candidate[randomIdx] = mutation
 
-			if mutationDistance < initialDistance {
-				candidate[randomIdx] = mutation
-				totalDistance = totalDistance - initialDistance + mutationDistance
+			mutationDistance := calculateCombinationDistance(candidate, expected)
+
+			if mutationDistance < totalDistance {
+				totalDistance = mutationDistance
 				bestCandidate = slices.Clone(candidate)
-
-				if mutationDistance == 0 {
-					pending[pos] = pending[len(pending)-1]
-					pending = pending[:len(pending)-1]
-				}
+			} else {
+				candidate[randomIdx] = randomDigit
 			}
 		}
 
@@ -215,9 +207,9 @@ func main() {
 	workers := make([]<-chan WorkerResponse, populationSize)
 	results := make([]WorkerResponse, populationSize)
 
-	start := time.Now()
-
 	fmt.Printf("Searching for a perfect solution for the %d-character combination\n", combinationSize)
+
+	start := time.Now()
 
 	for iteration := range iterations {
 		for i, candidate := range candidates {
