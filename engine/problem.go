@@ -1,0 +1,11 @@
+package engine
+
+type Problem[T any] interface {
+	RandomCandidate() T
+	Fitness(candidate T) int
+	Mutate(candidate T) T
+	Crossover(fathers []T) T
+	Clone(candidate T) T
+	Copy(dst, src T)
+	Satisfy(result WorkerResponse[T]) bool
+}
