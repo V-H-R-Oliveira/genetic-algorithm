@@ -19,7 +19,7 @@ Find an exact solution (where distance equals 0) for an N-character combination.
 - The population maintains a constant size of 50 candidates.
 - The experiment runs for a maximum of 1,000 iterations.
 
-## Results
+## Results (V0 with heuristic)
 
 Running 5 times:
 
@@ -37,3 +37,22 @@ For a 300-character combination:
 
 - Between 72 and 87 iterations
 - Between 30.60 ms and 36.13 ms
+
+## Results (v1 with generic black box test)
+
+Running 5 times:
+
+For a 100-character combination:
+
+- Between 56 and 67 iterations
+- Between 18.77 ms and 23.19 ms
+
+For a 200-character combination:
+
+- Between 117 and 143 iterations
+- Between 58.48 ms and 61.34 ms
+
+For a 300-character combination:
+
+- Between 180 and 206 iterations
+- Between 110.18 ms and 128.19 ms
