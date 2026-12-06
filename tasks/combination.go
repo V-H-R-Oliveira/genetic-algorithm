@@ -1,6 +1,7 @@
 package tasks
 
 import (
+	"cmp"
 	"math"
 	"math/rand/v2"
 	"slices"
@@ -101,4 +102,14 @@ func (c Combination) Clone(candidate []byte) []byte {
 
 func (c Combination) Copy(dst, src []byte) {
 	copy(dst, src)
+}
+
+func (c Combination) SortCandidates(results []engine.WorkerResponse[[]byte]) {
+	slices.SortFunc(results, func(a, b engine.WorkerResponse[[]byte]) int {
+		return cmp.Compare(a.Distance, b.Distance)
+	})
+}
+
+func (c Combination) IsBetter(newScore, currentScore int) bool {
+	return newScore < currentScore
 }

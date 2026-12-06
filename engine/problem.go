@@ -8,4 +8,6 @@ type Problem[T any] interface {
 	Clone(candidate T) T
 	Copy(dst, src T)
 	Satisfy(result WorkerResponse[T]) bool
+	SortCandidates(results []WorkerResponse[T])
+	IsBetter(newScore, currentScore int) bool
 }

@@ -1,10 +1,8 @@
 package engine
 
 import (
-	"cmp"
 	"fmt"
 	"math/rand/v2"
-	"slices"
 	"sync"
 	"time"
 )
@@ -30,7 +28,7 @@ func worker[T any](task Problem[T], candidate T) <-chan WorkerResponse[T] {
 			mutatedCandidate := task.Mutate(candidateCopy)
 			mutationDistance := task.Fitness(mutatedCandidate)
 
-			if mutationDistance < totalDistance {
+			if task.IsBetter(mutationDistance, totalDistance) {
 				totalDistance = mutationDistance
 				task.Copy(bestCandidate, mutatedCandidate)
 			} else {
@@ -133,9 +131,7 @@ func Run[T any](task Problem[T]) WorkerResponse[T] {
 			i++
 		}
 
-		slices.SortFunc(results, func(a, b WorkerResponse[T]) int {
-			return cmp.Compare(a.Distance, b.Distance)
-		})
+		task.SortCandidates(results)
 
 		if task.Satisfy(results[0]) {
 			fmt.Printf("Found a satisfying solution with %d iterations that took %v\n", iteration+1, time.Since(start))
