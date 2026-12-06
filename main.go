@@ -9,6 +9,9 @@ import (
 	"time"
 )
 
+const MIN_CHAR_CODE = 33
+const MAX_CHAR_CODE = 126
+
 type Operation int
 
 const (
@@ -18,7 +21,7 @@ const (
 )
 
 type WorkerResponse struct {
-	Candidate []int
+	Candidate []byte
 	Distance  int
 }
 
@@ -34,53 +37,36 @@ func (o Operation) String() string {
 }
 
 // fitness function that returns the distance between the mutated digit and the expected digit
-func distance(digit, expectedDigit int) int {
-	if digit > expectedDigit {
-		return digit - expectedDigit
+func distance(char, expectedChar byte) int {
+	if char < expectedChar {
+		return int(expectedChar - char)
 	}
 
-	return expectedDigit - digit
+	return int(char - expectedChar)
 }
 
 // performs a mutation
-func mutate(digit int, operation Operation) int {
+func mutate(char byte, operation Operation) byte {
 	switch operation {
 	case INCR:
-		res := digit + 1
-
-		if res > 9 {
-			return 0 // circular operation
+		if char >= MAX_CHAR_CODE || char < MIN_CHAR_CODE {
+			return MIN_CHAR_CODE
 		}
 
-		return res
+		return char + 1
 	case DECR:
-		res := digit - 1
-
-		if res < 0 {
-			return 9
+		if char <= MIN_CHAR_CODE || char > MAX_CHAR_CODE {
+			return MAX_CHAR_CODE
 		}
 
-		return res
+		return char - 1
 	}
 
-	return digit
-}
-
-// get a random index excluding the ones whose distance is 0
-func getRandomIndex(size int, ignore map[int]bool) int {
-	// should never hang because the check is made outside
-
-	for {
-		idx := rand.IntN(size)
-
-		if _, ok := ignore[idx]; !ok {
-			return idx
-		}
-	}
+	return char
 }
 
 // a memetic worker that mutates, evaluates and updates a candidate and returns the best mutation
-func worker(candidate, expected []int) <-chan WorkerResponse {
+func worker(candidate, expected []byte) <-chan WorkerResponse {
 	response := make(chan WorkerResponse)
 
 	go func() {
@@ -88,22 +74,24 @@ func worker(candidate, expected []int) <-chan WorkerResponse {
 
 		cycles := 100
 		totalDistance := 0
-		seen := make(map[int]bool, len(candidate)) // works like a set for indexes
+
+		pending := make([]int, 0, len(candidate))
 
 		for i, digit := range candidate {
-			distance := distance(digit, expected[i])
+			d := distance(digit, expected[i])
 
-			if distance == 0 {
-				seen[i] = true
+			if d > 0 {
+				pending = append(pending, i)
 			}
 
-			totalDistance += distance
+			totalDistance += d
 		}
 
 		bestCandidate := slices.Clone(candidate)
 
-		for cycle := 0; cycle < cycles && totalDistance != 0 && len(seen) != len(candidate); cycle++ {
-			randomIdx := getRandomIndex(len(candidate), seen)
+		for cycle := 0; cycle < cycles && totalDistance != 0 && len(pending) > 0; cycle++ {
+			pos := rand.IntN(len(pending))
+			randomIdx := pending[pos]
 			randomDigit := candidate[randomIdx]
 			expectedDigit := expected[randomIdx]
 			randomMutation := Operation(rand.IntN(int(totalOps)))
@@ -118,7 +106,8 @@ func worker(candidate, expected []int) <-chan WorkerResponse {
 				bestCandidate = slices.Clone(candidate)
 
 				if mutationDistance == 0 {
-					seen[randomIdx] = true
+					pending[pos] = pending[len(pending)-1]
+					pending = pending[:len(pending)-1]
 				}
 			}
 		}
@@ -153,8 +142,8 @@ func merge(outputs ...<-chan WorkerResponse) <-chan WorkerResponse {
 	return out
 }
 
-func uniformCrossover(fathers [][]int) []int {
-	candidate := make([]int, len(fathers[0]))
+func uniformCrossover(fathers [][]byte) []byte {
+	candidate := make([]byte, len(fathers[0]))
 
 	for i := range len(candidate) {
 		randomFatherIdx := rand.IntN(len(fathers))
@@ -165,19 +154,9 @@ func uniformCrossover(fathers [][]int) []int {
 	return candidate
 }
 
-func generateRandomCandidate(size int) []int {
-	candidate := make([]int, size)
-
-	for i := range size {
-		candidate[i] = rand.IntN(10)
-	}
-
-	return candidate
-}
-
-func crossover(results []WorkerResponse, combinationSize int) [][]int {
+func crossover(results []WorkerResponse, combinationSize int) [][]byte {
 	size := len(results)
-	candidates := [][]int{}
+	candidates := [][]byte{}
 
 	elitism := int(0.05 * float64(size)) // 5% from elitsm
 	random := int(0.05 * float64(size))  // 5% from random
@@ -188,7 +167,7 @@ func crossover(results []WorkerResponse, combinationSize int) [][]int {
 	}
 
 	fathersAmount := max(1, int(0.1*float64(size))) // top 10% are fathers
-	fathers := [][]int{}
+	fathers := [][]byte{}
 
 	for i := range fathersAmount {
 		fathers = append(fathers, results[i].Candidate)
@@ -211,16 +190,26 @@ func crossover(results []WorkerResponse, combinationSize int) [][]int {
 	return candidates
 }
 
+func generateRandomCandidate(size int) []byte {
+	candidate := make([]byte, size)
+
+	for i := range size {
+		candidate[i] = byte(MIN_CHAR_CODE + rand.IntN(MAX_CHAR_CODE-MIN_CHAR_CODE+1))
+	}
+
+	return candidate
+}
+
 func main() {
-	const passwordDigits = 100
+	const passwordSize = 300
 	const populationSize = 50
 	const iterations = 1000
 
-	expected := generateRandomCandidate(passwordDigits)
-	candidates := make([][]int, populationSize)
+	expected := generateRandomCandidate(passwordSize)
+	candidates := make([][]byte, populationSize)
 
 	for i := range populationSize {
-		candidates[i] = generateRandomCandidate(passwordDigits)
+		candidates[i] = generateRandomCandidate(passwordSize)
 	}
 
 	workers := make([]<-chan WorkerResponse, populationSize)
@@ -228,7 +217,7 @@ func main() {
 
 	start := time.Now()
 
-	fmt.Println("Searching for a perfect solution for the password:", expected)
+	fmt.Println("Searching for a perfect solution for the password:", string(expected))
 
 	for iteration := range iterations {
 		for i, candidate := range candidates {
@@ -247,11 +236,11 @@ func main() {
 		})
 
 		if results[0].Distance == 0 {
-			fmt.Println("Found the solution", results[0].Candidate, "in", time.Since(start), "at", iteration+1, "iteration")
+			fmt.Println("Found the solution", string(results[0].Candidate), "in", time.Since(start), "at", iteration+1, "iteration")
 			return
 		}
 
-		candidates = crossover(results, passwordDigits)
+		candidates = crossover(results, passwordSize)
 	}
 
 	fmt.Println("The algorithm did not find a perfect solution.")
