@@ -10,4 +10,5 @@ type Problem[T any] interface {
 	Satisfy(result WorkerResponse[T]) bool
 	SortCandidates(results []WorkerResponse[T])
 	IsBetter(newScore, currentScore int) bool
+	Print(bestResult WorkerResponse[T])
 }

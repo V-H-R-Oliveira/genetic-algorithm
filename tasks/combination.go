@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"slices"
@@ -112,4 +113,10 @@ func (c Combination) SortCandidates(results []engine.WorkerResponse[[]byte]) {
 
 func (c Combination) IsBetter(newScore, currentScore int) bool {
 	return newScore < currentScore
+}
+
+func (c Combination) Print(bestResult engine.WorkerResponse[[]byte]) {
+	fmt.Println("Expected:", string(c.expected))
+	fmt.Println("Got", string(bestResult.Candidate))
+	fmt.Println("Distance:", bestResult.Distance)
 }
