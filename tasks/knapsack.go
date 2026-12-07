@@ -1,0 +1,138 @@
+package tasks
+
+import (
+	"cmp"
+	"fmt"
+	"math/rand/v2"
+	"slices"
+
+	"github.com/V-H-R-Oliveira/genetic-algorithm/engine"
+	"github.com/V-H-R-Oliveira/genetic-algorithm/utils"
+)
+
+type Item struct {
+	Weight int
+	Price  int
+}
+
+type Knapsack struct {
+	Items       []Item // initialized in the constructor, read only
+	maxCapacity int    // total weight in kg, read only
+}
+
+func NewKnapsack(items, maxCapacity int) engine.Problem[[]bool] {
+	task := Knapsack{
+		maxCapacity: maxCapacity,
+	}
+
+	initalItems := make([]Item, items)
+
+	for i := range items {
+		initalItems[i] = Item{
+			Weight: max(1, rand.IntN(21)),  // between 1 and 20 kg
+			Price:  max(1, rand.IntN(101)), // between 1$ and 100$
+		}
+	}
+
+	task.Items = initalItems
+
+	return task
+}
+
+// each position represents an item
+func (k Knapsack) RandomCandidate() []bool {
+	candidate := make([]bool, len(k.Items))
+	indices := make([]int, len(k.Items))
+
+	for i := range indices {
+		indices[i] = i
+	}
+
+	utils.ShuffleSlice(indices)
+	totalWeigth := 0
+
+	for _, idx := range indices {
+		if (totalWeigth + k.Items[idx].Weight) <= k.maxCapacity {
+			candidate[idx] = true
+			totalWeigth += k.Items[idx].Weight
+		}
+	}
+
+	return candidate
+}
+
+func (k Knapsack) Fitness(candidate []bool) int {
+	totalWeight := 0
+	totalCost := 0
+	largestItemCost := 0
+
+	for i, isInside := range candidate {
+		if isInside {
+			totalWeight += k.Items[i].Weight
+			totalCost += k.Items[i].Price
+
+			if k.Items[i].Price > largestItemCost {
+				largestItemCost = k.Items[i].Price
+			}
+		}
+	}
+
+	if totalWeight <= k.maxCapacity {
+		return totalCost
+	}
+
+	overweight := totalWeight - k.maxCapacity
+	return totalCost - overweight*(largestItemCost*10)
+}
+
+// just flip an item, if it is in the knapsack, remove it, otherwise insert it
+func (k Knapsack) Mutate(candidate []bool) []bool {
+	randomIdx := rand.IntN(len(candidate))
+	candidate[randomIdx] = !candidate[randomIdx]
+	return candidate
+}
+
+// Uniform crossover
+func (k Knapsack) Crossover(fathers [][]bool) []bool {
+	candidate := make([]bool, len(fathers[0]))
+
+	for i := range len(candidate) {
+		randomFatherIdx := rand.IntN(len(fathers))
+		randomFather := fathers[randomFatherIdx]
+		candidate[i] = randomFather[i]
+	}
+
+	return candidate
+}
+
+func (k Knapsack) Satisfy(result engine.WorkerResponse[[]bool]) bool {
+	return false
+}
+
+func (k Knapsack) Clone(candidate []bool) []bool {
+	return slices.Clone(candidate)
+}
+
+func (k Knapsack) Copy(dst, src []bool) {
+	copy(dst, src)
+}
+
+func (k Knapsack) SortCandidates(results []engine.WorkerResponse[[]bool]) {
+	slices.SortFunc(results, func(a, b engine.WorkerResponse[[]bool]) int {
+		return cmp.Compare(b.Distance, a.Distance)
+	})
+}
+
+func (k Knapsack) IsBetter(newScore, currentScore int) bool {
+	return newScore > currentScore
+}
+
+func (k Knapsack) Print(bestResult engine.WorkerResponse[[]bool]) {
+	for i, isIn := range bestResult.Candidate {
+		if isIn {
+			fmt.Printf("Item #%d: %d kg | %d $\n", i, k.Items[i].Weight, k.Items[i].Price)
+		}
+	}
+
+	fmt.Println("Total Cost:", bestResult.Distance)
+}

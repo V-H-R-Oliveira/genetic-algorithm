@@ -2,9 +2,10 @@ package engine
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"sync"
 	"time"
+
+	"github.com/V-H-R-Oliveira/genetic-algorithm/utils"
 )
 
 type WorkerResponse[T any] struct {
@@ -95,10 +96,7 @@ func crossover[T any](task Problem[T], results []WorkerResponse[T]) []T {
 		candidates = append(candidates, candidate)
 	}
 
-	rand.Shuffle(len(candidates), func(i, j int) {
-		candidates[i], candidates[j] = candidates[j], candidates[i]
-	})
-
+	utils.ShuffleSlice(candidates)
 	return candidates
 }
 
@@ -115,7 +113,7 @@ func Run[T any](task Problem[T]) WorkerResponse[T] {
 	workers := make([]<-chan WorkerResponse[T], populationSize)
 	results := make([]WorkerResponse[T], populationSize)
 
-	fmt.Println("Start new task")
+	fmt.Println("Starting the new task")
 
 	start := time.Now()
 
@@ -134,12 +132,13 @@ func Run[T any](task Problem[T]) WorkerResponse[T] {
 		task.SortCandidates(results)
 
 		if task.Satisfy(results[0]) {
-			fmt.Printf("Found a satisfying solution with %d iterations that took %v\n", iteration+1, time.Since(start))
+			fmt.Printf("Found a satisfying solution with %d iterations", iteration+1)
 			break
 		}
 
 		candidates = crossover(task, results)
 	}
 
+	fmt.Printf("The best solution took %v\n", time.Since(start))
 	return results[0]
 }
