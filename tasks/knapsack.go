@@ -63,26 +63,26 @@ func (k Knapsack) RandomCandidate() []bool {
 
 func (k Knapsack) Fitness(candidate []bool) int {
 	totalWeight := 0
-	totalCost := 0
-	largestItemCost := 0
+	totalPrice := 0
+	largestItemPrice := 0
 
 	for i, isInside := range candidate {
 		if isInside {
 			totalWeight += k.Items[i].Weight
-			totalCost += k.Items[i].Price
+			totalPrice += k.Items[i].Price
 
-			if k.Items[i].Price > largestItemCost {
-				largestItemCost = k.Items[i].Price
+			if k.Items[i].Price > largestItemPrice {
+				largestItemPrice = k.Items[i].Price
 			}
 		}
 	}
 
 	if totalWeight <= k.maxCapacity {
-		return totalCost
+		return totalPrice
 	}
 
 	overweight := totalWeight - k.maxCapacity
-	return totalCost - overweight*(largestItemCost*10)
+	return totalPrice - overweight*(largestItemPrice*10)
 }
 
 // just flip an item, if it is in the knapsack, remove it, otherwise insert it
@@ -134,5 +134,5 @@ func (k Knapsack) Print(bestResult engine.WorkerResponse[[]bool]) {
 		}
 	}
 
-	fmt.Println("Total Cost:", bestResult.Distance)
+	fmt.Println("Total Price:", bestResult.Distance)
 }
