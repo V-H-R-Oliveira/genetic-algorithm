@@ -18,27 +18,28 @@ func worker[T any](task Problem[T], candidate T) <-chan WorkerResponse[T] {
 	go func() {
 		defer close(response)
 
-		cycles := 100
-		totalDistance := task.Fitness(candidate)
-		bestCandidate := task.Clone(candidate)
+		const cycles = 100
+
+		best := WorkerResponse[T]{
+			Candidate: task.Clone(candidate),
+			Distance:  task.Fitness(candidate),
+		}
+
 		candidateCopy := task.Clone(candidate)
 
-		for cycle := 0; cycle < cycles && !task.Satisfy(WorkerResponse[T]{Candidate: bestCandidate, Distance: totalDistance}); cycle++ {
+		for cycle := 0; cycle < cycles && !task.Satisfy(best); cycle++ {
 			mutatedCandidate := task.Mutate(candidateCopy)
 			mutationDistance := task.Fitness(mutatedCandidate)
 
-			if task.IsBetter(mutationDistance, totalDistance) {
-				totalDistance = mutationDistance
-				task.Copy(bestCandidate, mutatedCandidate)
+			if task.IsBetter(mutationDistance, best.Distance) {
+				best.Distance = mutationDistance
+				task.Copy(best.Candidate, mutatedCandidate)
 			} else {
-				task.Copy(candidateCopy, bestCandidate)
+				task.Copy(candidateCopy, best.Candidate)
 			}
 		}
 
-		response <- WorkerResponse[T]{
-			Candidate: bestCandidate,
-			Distance:  totalDistance,
-		}
+		response <- best
 	}()
 
 	return response
