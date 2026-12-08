@@ -92,19 +92,6 @@ func (k Knapsack) Mutate(candidate []bool) []bool {
 	return candidate
 }
 
-// Uniform crossover
-func (k Knapsack) Crossover(fathers [][]bool) []bool {
-	candidate := make([]bool, len(fathers[0]))
-
-	for i := range len(candidate) {
-		randomFatherIdx := rand.IntN(len(fathers))
-		randomFather := fathers[randomFatherIdx]
-		candidate[i] = randomFather[i]
-	}
-
-	return candidate
-}
-
 func (k Knapsack) Satisfy(result engine.WorkerResponse[[]bool]) bool {
 	return false
 }
@@ -135,4 +122,37 @@ func (k Knapsack) Print(bestResult engine.WorkerResponse[[]bool]) {
 	}
 
 	fmt.Println("Total Price:", bestResult.Distance)
+}
+
+func (k Knapsack) Evolve(results []engine.WorkerResponse[[]bool]) [][]bool {
+	size := len(results)
+	candidates := make([][]bool, 0, size)
+
+	elitism := int(0.05 * float64(size)) // 5% from elitsm
+	random := int(0.05 * float64(size))  // 5% from random
+	crossover := size - elitism - random
+
+	for i := range elitism {
+		candidates = append(candidates, results[i].Candidate)
+	}
+
+	fathersAmount := max(1, int(0.1*float64(size))) // top 10% are fathers
+	fathers := make([][]bool, 0, fathersAmount)
+
+	for i := range fathersAmount {
+		fathers = append(fathers, results[i].Candidate)
+	}
+
+	for range crossover {
+		candidate := utils.UniformCrossover(fathers)
+		candidates = append(candidates, candidate)
+	}
+
+	for range random {
+		candidate := k.RandomCandidate()
+		candidates = append(candidates, candidate)
+	}
+
+	utils.ShuffleSlice(candidates)
+	return candidates
 }

@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"sync"
 	"time"
-
-	"github.com/V-H-R-Oliveira/genetic-algorithm/utils"
 )
 
 type WorkerResponse[T any] struct {
@@ -67,39 +65,6 @@ func merge[T any](outputs ...<-chan WorkerResponse[T]) <-chan WorkerResponse[T] 
 	return out
 }
 
-func crossover[T any](task Problem[T], results []WorkerResponse[T]) []T {
-	size := len(results)
-	candidates := []T{}
-
-	elitism := int(0.05 * float64(size)) // 5% from elitsm
-	random := int(0.05 * float64(size))  // 5% from random
-	crossover := size - elitism - random
-
-	for i := range elitism {
-		candidates = append(candidates, results[i].Candidate)
-	}
-
-	fathersAmount := max(1, int(0.1*float64(size))) // top 10% are fathers
-	fathers := []T{}
-
-	for i := range fathersAmount {
-		fathers = append(fathers, results[i].Candidate)
-	}
-
-	for range crossover {
-		candidate := task.Crossover(fathers)
-		candidates = append(candidates, candidate)
-	}
-
-	for range random {
-		candidate := task.RandomCandidate()
-		candidates = append(candidates, candidate)
-	}
-
-	utils.ShuffleSlice(candidates)
-	return candidates
-}
-
 func Run[T any](task Problem[T]) WorkerResponse[T] {
 	const populationSize = 50
 	const iterations = 1000
@@ -136,7 +101,7 @@ func Run[T any](task Problem[T]) WorkerResponse[T] {
 			break
 		}
 
-		candidates = crossover(task, results)
+		candidates = task.Evolve(results)
 	}
 
 	fmt.Printf("The best solution took %v\n", time.Since(start))

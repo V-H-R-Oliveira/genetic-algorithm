@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/V-H-R-Oliveira/genetic-algorithm/engine"
+	"github.com/V-H-R-Oliveira/genetic-algorithm/utils"
 )
 
 const minCharCode = 33
@@ -80,19 +81,6 @@ func (c Combination) Mutate(candidate []byte) []byte {
 	return candidate
 }
 
-// Uniform crossover
-func (c Combination) Crossover(fathers [][]byte) []byte {
-	candidate := make([]byte, len(fathers[0]))
-
-	for i := range len(candidate) {
-		randomFatherIdx := rand.IntN(len(fathers))
-		randomFather := fathers[randomFatherIdx]
-		candidate[i] = randomFather[i]
-	}
-
-	return candidate
-}
-
 func (c Combination) Satisfy(result engine.WorkerResponse[[]byte]) bool {
 	return result.Distance == 0
 }
@@ -116,7 +104,39 @@ func (c Combination) IsBetter(newScore, currentScore int) bool {
 }
 
 func (c Combination) Print(bestResult engine.WorkerResponse[[]byte]) {
-	fmt.Println("Expected:", string(c.expected))
-	fmt.Println("Got", string(bestResult.Candidate))
+	fmt.Println("Is correct:", string(c.expected) == string(bestResult.Candidate))
 	fmt.Println("Distance:", bestResult.Distance)
+}
+
+func (c Combination) Evolve(results []engine.WorkerResponse[[]byte]) [][]byte {
+	size := len(results)
+	candidates := make([][]byte, 0, size)
+
+	elitism := int(0.05 * float64(size)) // 5% from elitsm
+	random := int(0.05 * float64(size))  // 5% from random
+	crossover := size - elitism - random
+
+	for i := range elitism {
+		candidates = append(candidates, results[i].Candidate)
+	}
+
+	fathersAmount := max(1, int(0.1*float64(size))) // top 10% are fathers
+	fathers := make([][]byte, 0, fathersAmount)
+
+	for i := range fathersAmount {
+		fathers = append(fathers, results[i].Candidate)
+	}
+
+	for range crossover {
+		candidate := utils.UniformCrossover(fathers)
+		candidates = append(candidates, candidate)
+	}
+
+	for range random {
+		candidate := c.RandomCandidate()
+		candidates = append(candidates, candidate)
+	}
+
+	utils.ShuffleSlice(candidates)
+	return candidates
 }
