@@ -128,7 +128,7 @@ func (c Combination) Evolve(results []engine.WorkerResponse[[]byte]) [][]byte {
 	fathers := make([][]byte, 0, fathersAmount)
 
 	for i := range fathersAmount {
-		fathers = append(fathers, results[i].Candidate)
+		fathers = append(fathers, c.Clone(results[i].Candidate))
 	}
 
 	for range crossover {
