@@ -1,9 +1,9 @@
 package tasks
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
-	"math"
 	"math/rand/v2"
 	"slices"
 
@@ -39,7 +39,7 @@ func (c Combination) RandomCandidate() []byte {
 	candidate := make([]byte, c.size)
 
 	for i := range c.size {
-		candidate[i] = byte(minCharCode + rand.IntN(maxCharCode-minCharCode+1))
+		candidate[i] = byte(utils.RandomNumber(minCharCode, maxCharCode))
 	}
 
 	return candidate
@@ -47,11 +47,16 @@ func (c Combination) RandomCandidate() []byte {
 
 // fitness function that returns the distance between the mutated digit and the expected digit
 func (c Combination) Fitness(candidate []byte) int {
+	expected := c.expected
+
+	if len(expected) != len(candidate) {
+		return 0
+	}
+
 	totalDistance := 0
 
 	for i, char := range candidate {
-		expectedChar := c.expected[i]
-		totalDistance += int(math.Abs(float64(int(char) - int(expectedChar))))
+		totalDistance += utils.AbsInt(int(char) - int(expected[i]))
 	}
 
 	return totalDistance
@@ -59,7 +64,6 @@ func (c Combination) Fitness(candidate []byte) int {
 
 func (c Combination) Mutate(candidate []byte) []byte {
 	operation := operation(rand.IntN(int(totalOps)))
-
 	randomIdx := rand.IntN(len(candidate))
 	randomCharacter := candidate[randomIdx]
 
@@ -104,7 +108,7 @@ func (c Combination) IsBetter(newScore, currentScore int) bool {
 }
 
 func (c Combination) Print(bestResult engine.WorkerResponse[[]byte]) {
-	fmt.Println("Is correct:", string(c.expected) == string(bestResult.Candidate))
+	fmt.Println("Is correct:", bytes.Equal(c.expected, bestResult.Candidate))
 	fmt.Println("Distance:", bestResult.Distance)
 }
 

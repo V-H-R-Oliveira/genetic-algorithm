@@ -3,6 +3,7 @@ package utils
 import (
 	"math/rand/v2"
 	"slices"
+	"strconv"
 )
 
 // shuffles a generic slice in place
@@ -10,6 +11,17 @@ func ShuffleSlice[T any](s []T) {
 	rand.Shuffle(len(s), func(i, j int) {
 		s[i], s[j] = s[j], s[i]
 	})
+}
+
+// branchless abs integer operation
+func AbsInt(num int) int {
+	mask := num >> (strconv.IntSize - 1)
+	return (num ^ mask) - mask
+}
+
+// get a random number between minRange and maxRange
+func RandomNumber(minRange, maxRange int) int {
+	return minRange + rand.IntN(maxRange-minRange+1)
 }
 
 /*

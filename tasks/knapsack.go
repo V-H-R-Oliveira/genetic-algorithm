@@ -49,12 +49,12 @@ func (k Knapsack) RandomCandidate() []bool {
 	}
 
 	utils.ShuffleSlice(indices)
-	totalWeigth := 0
+	totalWeight := 0
 
 	for _, idx := range indices {
-		if (totalWeigth + k.Items[idx].Weight) <= k.maxCapacity {
+		if (totalWeight + k.Items[idx].Weight) <= k.maxCapacity {
 			candidate[idx] = true
-			totalWeigth += k.Items[idx].Weight
+			totalWeight += k.Items[idx].Weight
 		}
 	}
 
@@ -65,15 +65,23 @@ func (k Knapsack) Fitness(candidate []bool) int {
 	totalWeight := 0
 	totalPrice := 0
 	largestItemPrice := 0
+	items := k.Items
 
 	for i, isInside := range candidate {
-		if isInside {
-			totalWeight += k.Items[i].Weight
-			totalPrice += k.Items[i].Price
+		include := 0
 
-			if k.Items[i].Price > largestItemPrice {
-				largestItemPrice = k.Items[i].Price
-			}
+		if isInside {
+			include = 1
+		}
+
+		item := items[i]
+		price := item.Price * include
+
+		totalWeight += item.Weight * include
+		totalPrice += price
+
+		if price > largestItemPrice {
+			largestItemPrice = price
 		}
 	}
 
@@ -115,13 +123,17 @@ func (k Knapsack) IsBetter(newScore, currentScore int) bool {
 }
 
 func (k Knapsack) Print(bestResult engine.WorkerResponse[[]bool]) {
+	totalWeight := 0
+
 	for i, isIn := range bestResult.Candidate {
 		if isIn {
 			fmt.Printf("Item #%d: %d kg | %d $\n", i, k.Items[i].Weight, k.Items[i].Price)
+			totalWeight += k.Items[i].Weight
 		}
 	}
 
-	fmt.Println("Total Price:", bestResult.Distance)
+	fmt.Println("Total Price ($):", bestResult.Distance)
+	fmt.Println("Total Weight (kg):", totalWeight)
 }
 
 func (k Knapsack) Evolve(results []engine.WorkerResponse[[]bool]) [][]bool {
