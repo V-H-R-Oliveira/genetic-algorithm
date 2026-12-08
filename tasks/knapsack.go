@@ -41,7 +41,6 @@ func NewKnapsack(items, maxCapacity int) engine.Problem[[]bool] {
 
 // each position represents an item
 func (k Knapsack) RandomCandidate() []bool {
-	candidate := make([]bool, len(k.Items))
 	indices := make([]int, len(k.Items))
 
 	for i := range indices {
@@ -49,6 +48,7 @@ func (k Knapsack) RandomCandidate() []bool {
 	}
 
 	utils.ShuffleSlice(indices)
+	candidate := make([]bool, len(k.Items))
 	totalWeight := 0
 
 	for _, idx := range indices {
