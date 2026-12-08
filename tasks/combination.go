@@ -121,14 +121,14 @@ func (c Combination) Evolve(results []engine.WorkerResponse[[]byte]) [][]byte {
 	crossover := size - elitism - random
 
 	for i := range elitism {
-		candidates = append(candidates, results[i].Candidate)
+		candidates = append(candidates, c.Clone(results[i].Candidate))
 	}
 
 	fathersAmount := max(1, int(0.1*float64(size))) // top 10% are fathers
 	fathers := make([][]byte, 0, fathersAmount)
 
 	for i := range fathersAmount {
-		fathers = append(fathers, c.Clone(results[i].Candidate))
+		fathers = append(fathers, results[i].Candidate)
 	}
 
 	for range crossover {

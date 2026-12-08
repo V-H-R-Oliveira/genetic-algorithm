@@ -21,7 +21,7 @@ type Knapsack struct {
 	largestItemPrice int    // read-only
 }
 
-func NewKnapsack(items, maxCapacity int) engine.Problem[[]int8] {
+func NewKnapsack(items, maxCapacity int) engine.Problem[[]uint8] {
 	task := Knapsack{
 		maxCapacity: maxCapacity,
 	}
@@ -44,7 +44,7 @@ func NewKnapsack(items, maxCapacity int) engine.Problem[[]int8] {
 }
 
 // each position represents an item
-func (k Knapsack) RandomCandidate() []int8 {
+func (k Knapsack) RandomCandidate() []uint8 {
 	indices := make([]int, len(k.Items))
 
 	for i := range indices {
@@ -52,7 +52,7 @@ func (k Knapsack) RandomCandidate() []int8 {
 	}
 
 	utils.ShuffleSlice(indices)
-	candidate := make([]int8, len(k.Items))
+	candidate := make([]uint8, len(k.Items))
 	totalWeight := 0
 
 	for _, idx := range indices {
@@ -65,7 +65,7 @@ func (k Knapsack) RandomCandidate() []int8 {
 	return candidate
 }
 
-func (k Knapsack) Fitness(candidate []int8) int {
+func (k Knapsack) Fitness(candidate []uint8) int {
 	totalWeight := 0
 	totalPrice := 0
 	items := k.Items
@@ -86,26 +86,26 @@ func (k Knapsack) Fitness(candidate []int8) int {
 }
 
 // just flip an item, if it is in the knapsack, remove it, otherwise insert it
-func (k Knapsack) Mutate(candidate []int8) []int8 {
+func (k Knapsack) Mutate(candidate []uint8) []uint8 {
 	randomIdx := rand.IntN(len(candidate))
 	candidate[randomIdx] = 1 - candidate[randomIdx]
 	return candidate
 }
 
-func (k Knapsack) Satisfy(result engine.WorkerResponse[[]int8]) bool {
+func (k Knapsack) Satisfy(result engine.WorkerResponse[[]uint8]) bool {
 	return false
 }
 
-func (k Knapsack) Clone(candidate []int8) []int8 {
+func (k Knapsack) Clone(candidate []uint8) []uint8 {
 	return slices.Clone(candidate)
 }
 
-func (k Knapsack) Copy(dst, src []int8) {
+func (k Knapsack) Copy(dst, src []uint8) {
 	copy(dst, src)
 }
 
-func (k Knapsack) SortCandidates(results []engine.WorkerResponse[[]int8]) {
-	slices.SortFunc(results, func(a, b engine.WorkerResponse[[]int8]) int {
+func (k Knapsack) SortCandidates(results []engine.WorkerResponse[[]uint8]) {
+	slices.SortFunc(results, func(a, b engine.WorkerResponse[[]uint8]) int {
 		return cmp.Compare(b.Distance, a.Distance)
 	})
 }
@@ -114,7 +114,7 @@ func (k Knapsack) IsBetter(newScore, currentScore int) bool {
 	return newScore > currentScore
 }
 
-func (k Knapsack) Print(bestResult engine.WorkerResponse[[]int8]) {
+func (k Knapsack) Print(bestResult engine.WorkerResponse[[]uint8]) {
 	totalWeight := 0
 
 	for i, isIn := range bestResult.Candidate {
@@ -128,27 +128,27 @@ func (k Knapsack) Print(bestResult engine.WorkerResponse[[]int8]) {
 	fmt.Println("Total Weight (kg):", totalWeight)
 }
 
-func (k Knapsack) Evolve(results []engine.WorkerResponse[[]int8]) [][]int8 {
+func (k Knapsack) Evolve(results []engine.WorkerResponse[[]uint8]) [][]uint8 {
 	size := len(results)
-	candidates := make([][]int8, 0, size)
+	candidates := make([][]uint8, 0, size)
 
 	elitism := int(0.05 * float64(size)) // 5% from elitsm
 	random := int(0.05 * float64(size))  // 5% from random
 	crossover := size - elitism - random
 
 	for i := range elitism {
-		candidates = append(candidates, results[i].Candidate)
+		candidates = append(candidates, k.Clone(results[i].Candidate))
 	}
 
 	fathersAmount := max(1, int(0.1*float64(size))) // top 10% are fathers
-	fathers := make([][]int8, 0, fathersAmount)
+	fathers := make([][]uint8, 0, fathersAmount)
 
 	for i := range fathersAmount {
-		fathers = append(fathers, k.Clone(results[i].Candidate))
+		fathers = append(fathers, results[i].Candidate)
 	}
 
 	for range crossover {
-		var candidate []int8
+		var candidate []uint8
 
 		if len(fathers) <= 1 || rand.IntN(2) == 1 {
 			candidate = utils.UniformCrossover(fathers)
