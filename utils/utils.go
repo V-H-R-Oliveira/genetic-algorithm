@@ -47,11 +47,9 @@ func KPointCrossover[T any](father, father2 []T, k int) []T {
 
 	kIndexes := indexes[:k]
 	slices.Sort(kIndexes)
-
 	kIndexes = append(kIndexes, len(father))
 
 	candidate := make([]T, len(father))
-
 	start := 0
 
 	for i, kIdx := range kIndexes {
