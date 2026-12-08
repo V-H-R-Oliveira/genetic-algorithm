@@ -128,7 +128,20 @@ func (c Combination) Evolve(results []engine.WorkerResponse[[]byte]) [][]byte {
 	}
 
 	for range crossover {
-		candidate := utils.UniformCrossover(fathers)
+		var candidate []byte
+
+		if len(fathers) <= 1 || rand.IntN(2) == 1 {
+			candidate = utils.UniformCrossover(fathers)
+		} else {
+			idx1 := rand.IntN(len(fathers))
+			idx2 := (idx1 + 1 + rand.IntN(len(fathers)-1)) % len(fathers)
+			randomFather := fathers[idx1]
+			randomFather2 := fathers[idx2]
+			maxK := max(1, len(randomFather)/4)
+			k := 1 + rand.IntN(maxK)
+			candidate = utils.KPointCrossover(randomFather, randomFather2, k)
+		}
+
 		candidates = append(candidates, candidate)
 	}
 

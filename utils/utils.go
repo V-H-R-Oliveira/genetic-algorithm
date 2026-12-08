@@ -1,6 +1,9 @@
 package utils
 
-import "math/rand/v2"
+import (
+	"math/rand/v2"
+	"slices"
+)
 
 // shuffles a generic slice in place
 func ShuffleSlice[T any](s []T) {
@@ -9,6 +12,11 @@ func ShuffleSlice[T any](s []T) {
 	})
 }
 
+/*
+	Independent genes crossover helpers
+*/
+
+// creates a new candidate by picking a gene from a random parent
 func UniformCrossover[T any](fathers [][]T) []T {
 	candidate := make([]T, len(fathers[0]))
 
@@ -16,6 +24,44 @@ func UniformCrossover[T any](fathers [][]T) []T {
 		randomFatherIdx := rand.IntN(len(fathers))
 		randomFather := fathers[randomFatherIdx]
 		candidate[i] = randomFather[i]
+	}
+
+	return candidate
+}
+
+// creates a new candidate with content from both fathers segments
+func KPointCrossover[T any](father, father2 []T, k int) []T {
+	k = min(k, len(father)-1)
+
+	if k <= 0 {
+		return slices.Clone(father)
+	}
+
+	indexes := make([]int, len(father)-1)
+
+	for i := range indexes {
+		indexes[i] = i + 1
+	}
+
+	ShuffleSlice(indexes)
+
+	kIndexes := indexes[:k]
+	slices.Sort(kIndexes)
+
+	kIndexes = append(kIndexes, len(father))
+
+	candidate := make([]T, len(father))
+
+	start := 0
+
+	for i, kIdx := range kIndexes {
+		if (i % 2) == 0 {
+			copy(candidate[start:kIdx], father[start:kIdx])
+		} else {
+			copy(candidate[start:kIdx], father2[start:kIdx])
+		}
+
+		start = kIdx
 	}
 
 	return candidate

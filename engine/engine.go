@@ -98,7 +98,7 @@ func Run[T any](task Problem[T]) WorkerResponse[T] {
 		task.SortCandidates(results)
 
 		if task.Satisfy(results[0]) {
-			fmt.Printf("Found a satisfying solution with %d iterations", iteration+1)
+			fmt.Printf("Found a satisfying solution with %d iterations\n", iteration+1)
 			break
 		}
 
