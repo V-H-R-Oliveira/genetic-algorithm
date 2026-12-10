@@ -19,7 +19,7 @@ func AbsInt(num int) int {
 	return (num ^ mask) - mask
 }
 
-// get a random number between minRange and maxRange
+// get a random number between [minRange, maxRange]
 func RandomNumber(minRange, maxRange int) int {
 	return minRange + rand.IntN(maxRange-minRange+1)
 }
@@ -28,7 +28,7 @@ func RandomNumber(minRange, maxRange int) int {
 	Independent genes crossover helpers
 */
 
-// creates a new candidate by picking a gene from a random parent
+// generates a new candidate by picking a gene from a random parent
 func UniformCrossover[T any](fathers [][]T) []T {
 	candidate := make([]T, len(fathers[0]))
 
@@ -41,7 +41,7 @@ func UniformCrossover[T any](fathers [][]T) []T {
 	return candidate
 }
 
-// creates a new candidate with content from both fathers segments
+// generates a new candidate with content from both fathers segments
 func KPointCrossover[T any](father, father2 []T, k int) []T {
 	k = min(k, len(father)-1)
 
@@ -72,6 +72,47 @@ func KPointCrossover[T any](father, father2 []T, k int) []T {
 		}
 
 		start = kIdx
+	}
+
+	return candidate
+}
+
+/*
+	Dependent and unique genes crossover helpers
+*/
+
+// generates a new candidate with content from both fathers segments without duplication
+func OrderCrossover[T comparable](father, father2 []T) []T {
+	n := len(father)
+
+	if n < 2 {
+		return slices.Clone(father)
+	}
+
+	startCutIdx := rand.IntN(n - 1)
+	endCutIdx := startCutIdx + 1 + rand.IntN(n-startCutIdx)
+
+	candidate := make([]T, n)
+	exists := make(map[T]bool, n)
+
+	for i := startCutIdx; i < endCutIdx; i++ {
+		exists[father[i]] = true
+		candidate[i] = father[i]
+	}
+
+	readIdx := endCutIdx % n
+	writeIdx := endCutIdx % n
+
+	for remaining := n - (endCutIdx - startCutIdx); remaining > 0; {
+		value := father2[readIdx]
+		readIdx = (readIdx + 1) % n
+
+		if _, ok := exists[value]; !ok {
+			candidate[writeIdx] = value
+			exists[value] = true
+			writeIdx = (writeIdx + 1) % n
+			remaining--
+		}
 	}
 
 	return candidate
