@@ -3,6 +3,7 @@
 ## Tasks
 - Find an exact solution (where distance equals 0) for an N-character combination.
 - Find the best combination of items that fits in the knapsack and maximizes the total value.
+- Find the shortest path in a complete graph, in which all nodes are visited exactly once.
 
 ## Architecture
 - A mutation function that randomly changes a value of the candidate.

@@ -24,7 +24,16 @@ func runKnapsack() {
 	task.Print(solution)
 }
 
+func runTsp() {
+	const cities = 100
+	fmt.Printf("Trying to find the shortest path for the travel salesman problem using %d cities\n", cities)
+	task := tasks.NewTsp(cities)
+	solution := engine.Run(task)
+	task.Print(solution)
+}
+
 func main() {
 	runCombinationTask()
 	runKnapsack()
+	runTsp()
 }
