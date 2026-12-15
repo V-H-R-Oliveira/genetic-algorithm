@@ -32,7 +32,16 @@ func runTsp() {
 	task.Print(solution)
 }
 
+func runMastermind() {
+	const keySize = 500
+	fmt.Println("Trying to find the mastermind puzzle solution using a key size of", keySize, "bytes")
+	task := tasks.NewMastermind(keySize)
+	solution := engine.Run(task)
+	task.Print(solution)
+}
+
 func main() {
+	runMastermind()
 	runCombinationTask()
 	runKnapsack()
 	runTsp()

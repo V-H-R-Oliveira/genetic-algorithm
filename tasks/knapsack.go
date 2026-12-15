@@ -154,7 +154,7 @@ func (k Knapsack) Evolve(results []engine.WorkerResponse[[]uint8]) [][]uint8 {
 			candidate = utils.UniformCrossover(fathers)
 		} else {
 			idx1 := rand.IntN(len(fathers))
-			idx2 := (idx1 + 1 + rand.IntN(len(fathers)-1)) % len(fathers)
+			idx2 := utils.GetDifferentIndexFrom(idx1, len(fathers))
 			randomFather := fathers[idx1]
 			randomFather2 := fathers[idx2]
 			maxK := max(1, len(randomFather)/4)
