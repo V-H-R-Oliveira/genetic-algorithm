@@ -78,19 +78,6 @@ func (t Tsp) Fitness(candidate []int) int {
 	return totalDistance
 }
 
-// func (t Tsp) Mutate(candidate []int) []int {
-// 	n := len(candidate)
-
-// 	if n <= 1 {
-// 		return candidate
-// 	}
-
-// 	randomIdx := rand.IntN(n)
-// 	randomIdx2 := (randomIdx + 1 + rand.IntN(n-1)) % n
-// 	candidate[randomIdx], candidate[randomIdx2] = candidate[randomIdx2], candidate[randomIdx]
-// 	return candidate
-// }
-
 func (t Tsp) Mutate(candidate []int) []int {
 	n := len(candidate)
 
@@ -99,7 +86,7 @@ func (t Tsp) Mutate(candidate []int) []int {
 	}
 
 	randomIdx := rand.IntN(n)
-	randomIdx2 := (randomIdx + 1 + rand.IntN(n-1)) % n
+	randomIdx2 := utils.GetDifferentIndexFrom(randomIdx, n)
 
 	if randomIdx > randomIdx2 {
 		randomIdx, randomIdx2 = randomIdx2, randomIdx
@@ -177,7 +164,7 @@ func (t Tsp) Evolve(results []engine.WorkerResponse[[]int]) [][]int {
 
 	for range crossover {
 		idx1 := rand.IntN(len(fathers))
-		idx2 := (idx1 + 1 + rand.IntN(len(fathers)-1)) % len(fathers)
+		idx2 := utils.GetDifferentIndexFrom(idx1, len(fathers))
 		randomFather := fathers[idx1]
 		randomFather2 := fathers[idx2]
 		candidate := utils.OrderCrossover(randomFather, randomFather2)

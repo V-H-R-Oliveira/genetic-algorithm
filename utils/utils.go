@@ -6,6 +6,15 @@ import (
 	"strconv"
 )
 
+// get a different index from i, i != j
+func GetDifferentIndexFrom(i int, containerLength int) int {
+	if containerLength > 1 {
+		return (i + 1 + rand.IntN(containerLength-1)) % containerLength
+	}
+
+	return i
+}
+
 // shuffles a generic slice in place
 func ShuffleSlice[T any](s []T) {
 	rand.Shuffle(len(s), func(i, j int) {
