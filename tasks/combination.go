@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"slices"
 
@@ -50,7 +51,7 @@ func (c Combination) Fitness(candidate []byte) int {
 	expected := c.expected
 
 	if len(expected) != len(candidate) {
-		return 0
+		return math.MaxInt
 	}
 
 	totalDistance := 0
